@@ -1,0 +1,52 @@
+import { plainToInstance, Transform } from 'class-transformer';
+import {
+  ArrayNotEmpty,
+  IsArray,
+  IsInt,
+  Matches,
+  Max,
+  Min,
+  validateSync,
+} from 'class-validator';
+
+const ORIGIN_PATTERN = /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i;
+
+const toList = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string'
+    ? value
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+    : value;
+
+export class EnvironmentVariables {
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  readonly API_PORT!: number;
+
+  @Transform(toList)
+  @IsArray()
+  @ArrayNotEmpty()
+  @Matches(ORIGIN_PATTERN, { each: true })
+  readonly CORS_ORIGINS!: string[];
+}
+
+export function validateEnv(
+  config: Record<string, unknown>,
+): EnvironmentVariables {
+  const env = plainToInstance(EnvironmentVariables, config, {
+    enableImplicitConversion: true,
+  });
+  const errors = validateSync(env, { whitelist: true });
+
+  if (errors.length > 0) {
+    const details = errors
+      .flatMap((error) => Object.values(error.constraints ?? {}))
+      .map((message) => `  - ${message}`)
+      .join('\n');
+    throw new Error(`Configuración inválida en el .env:\n${details}`);
+  }
+
+  return env;
+}
