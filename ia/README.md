@@ -13,3 +13,4 @@ La IA es una herramienta dirigida por la persona: la persona define el método y
 |---|---|---|---|
 | 01 | [Plan de commits y base del backend](prompts/01-scaffolding-backend.md) | Plan de 15 commits; base del proyecto con Node 22, TS estricto, `.env` validado, helmet y CORS con lista | `77ba3f3`, `d3800ec` |
 | 02 | [Manifiesto de errores, filtro global y registro de peticiones](prompts/02-errores-y-registro.md) | Formato único de error con código de referencia en el 500, errores por campo con los códigos del 02 y registro de peticiones sin query ni body | `a509258` |
+| 03 | [Fechas UTC estrictas y utilidades de crypto](prompts/03-fechas-y-crypto.md) | Validación estricta de `YYYY-MM-DDTHH:mm:ssZ` con ida y vuelta, formato de salida, token aleatorio y `sha256`. Método paso a paso | `2e18a5a` |
