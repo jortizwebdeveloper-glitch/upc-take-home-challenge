@@ -116,7 +116,7 @@ La API y el Front corren **cada uno en su contenedor**, junto al PostgreSQL del 
 | N-23 Configuración | `@nestjs/config` + validación con `class-validator` | Falla al arrancar si falta una variable |
 | N-24 Registro | `Logger` de Nest | Sin contraseñas, tokens ni query string del login |
 | N-25 Health | `@nestjs/terminus` | API y base de datos |
-| N-26, N-27 Pruebas | Jest + `supertest` | Vienen con el proyecto base |
+| N-26, N-27 Pruebas | Jest + `supertest` + Testcontainers (`@testcontainers/postgresql`) | Jest y `supertest` vienen con el proyecto base. Testcontainers levanta un PostgreSQL efímero en cada corrida de e2e, en un puerto aleatorio y con las migraciones aplicadas (decisión de la persona) |
 | N-28 Documentación | `@nestjs/swagger` | Contrato navegable |
 | N-29 Calidad | ESLint + Prettier | Vienen con el proyecto base |
 | N-30, N-31 Docker | `node:22-alpine`, varias etapas, usuario sin privilegios, `.env` solo al arrancar (`.dockerignore`), solo el puerto 3000 | Principio 5 |
@@ -339,7 +339,7 @@ Las migraciones corren al arrancar el contenedor. La carga es un paso aparte doc
 ## 9. Pruebas
 
 - **Unitarias (Jest):** reglas del UPC, fechas estrictas, cada trampa del CSV contra las reglas por fila, categoría por mayoría y duplicados.
-- **E2e (supertest + Postgres, base de pruebas aparte):**
+- **E2e (supertest + PostgreSQL efímero con Testcontainers y las migraciones aplicadas):**
   - Carga 106 / 1 / 13; al repetir, 0 nuevas.
   - Login correcto; 401 con el mismo mensaje si falla el usuario o la contraseña.
   - Sin token: 401. Manager en `POST`, `PUT` o `DELETE`: 403.
@@ -363,3 +363,5 @@ Mismo control de cambios del Anexo A: lo aprobado no se edita, los ajustes se re
 | B-01 | §1 (filas `GET /auth/login` y alias `GET /products/:id/delete`), principio 3 | Se eliminan los alias por `GET`. El principio 3 queda: *el contrato del enunciado se respeta salvo donde contradice REST o la seguridad; ahí se aplica el estándar y el README dice cómo cumplir el original* | Un `GET` no debe cambiar estado ni llevar credenciales | Decisión de la persona |
 | B-02 | §1 (fila "token en el body y en `Authorization`") | El token va **solo** en `Authorization: Bearer` | Una sola forma, sin tokens en los registros del body; un `GET` no lleva body | Decisión de la persona |
 | B-03 | §1 (fila `X-Jwt-Secret`) | No se compara ni se usa `X-Jwt-Secret`. Ningún secreto en el cliente | Compararlo con `JWT_SECRET` obligaba a publicar el secreto en el bundle (error de la IA en el análisis inicial) | Decisión de la persona |
+| B-04 | §8 (filtro global: Postgres `23505` → 409 `UPC_DUPLICADO` · `23503` → 400) | El filtro traduce según el **nombre de la restricción**, con la tabla `CONSTRAINT_ERRORS`: el índice parcial del UPC da 409 `UPC_DUPLICADO` y la FK compuesta categoría–subcategoría da 400. Una restricción sin mapeo es 500 con referencia | Hay otros índices únicos (`username`, `token_hash`): traducir todo `23505` a `UPC_DUPLICADO` daría un mensaje falso | Hallazgo de la implementación; decisión de la persona |
+| B-05 | §2 (N-01: Node 22.13 o superior) | Node **22.22** o superior en `engines` | Testcontainers 12.2 declara Node `>= 22.22` (usa `undici` 8, que exige ≥ 22.19). Con `engine-strict`, quien tenga 22.13–22.21 no podría instalar. La última de Node 22 es la 22.23.5, versión de seguridad | Hallazgo de la implementación; decisión de la persona |
