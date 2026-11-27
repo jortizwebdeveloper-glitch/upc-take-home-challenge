@@ -1,0 +1,14 @@
+# Manifiesto de IA
+
+La IA es una herramienta dirigida por la persona: la persona define el método y toma las decisiones.
+
+| Carpeta | Qué contiene |
+|---|---|
+| [`planes/`](planes/) | Concepto del negocio, análisis y diseño técnico |
+| [`prompts/`](prompts/) | Una entrada por sesión: los prompts tal cual, qué propuso la IA, qué se decidió y por qué, los errores de la IA y el resultado |
+
+## Bitácora
+
+| # | Entrada | Qué se hizo | Commits |
+|---|---|---|---|
+| 01 | [Plan de commits y base del backend](prompts/01-scaffolding-backend.md) | Plan de 15 commits; base del proyecto con Node 22, TS estricto, `.env` validado, helmet y CORS con lista | `77ba3f3`, `d3800ec` |
