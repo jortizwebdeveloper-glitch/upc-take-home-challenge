@@ -30,9 +30,9 @@ Cada commit va seguido de su commit `docs(ia): …` con el registro del chat. La
 1. `chore(api): base del proyecto y configuración validada`: TS estricto, `.nvmrc` y `engines`, `@types/node` 22, sin demo, árbol `core/` `shared/` `modules/`, `@nestjs/config` que valida el `.env` de la raíz, `main.ts` con helmet, CORS con lista, `ValidationPipe` y shutdown hooks.
 2. `feat(api): manifiesto de errores, filtro global y registro de peticiones`: `error-catalog`, `AppException`, filtro con `reference` y registro sin query ni bodies de `/auth`.
 3. `feat(api): fechas UTC estrictas y utilidades de crypto`: `shared/` con sus specs.
-4. `feat(api): conexión a PostgreSQL con migraciones`: TypeORM, `data-source.ts`, scripts de migración, `synchronize: false`.
+4. `feat(api): conexión a PostgreSQL con migraciones y pruebas con Testcontainers`: TypeORM, `data-source.ts`, scripts de migración, `synchronize: false`, PostgreSQL efímero para e2e, mapeo de errores de Postgres por restricción (B-04).
 5. `feat(api): health y documentación Swagger`: terminus (200/503) y Swagger; cada controlador documenta sus rutas.
-6. `test(api): base de datos aparte para las pruebas e2e`
+6. `test(api): arranque e2e de la app completa`: la app con `configureApp` contra el PostgreSQL efímero.
 
 **Bloque B · Sesión**
 7. `feat(api): usuarios y comando para restablecer contraseña`: entidad, migración, `bcryptjs`, `reset-password`.
@@ -53,7 +53,9 @@ Cada commit va seguido de su commit `docs(ia): …` con el registro del chat. La
 
 ## Stack (fijo)
 
-Node **22 LTS (≥ 22.13)** · **npm** · **NestJS 11** · TypeScript estricto · **TypeORM 1.x** + `pg` · `class-validator` · `@nestjs/jwt` (sin Passport) · `bcryptjs` · `@nestjs/throttler` · `helmet` · `csv-parse` · `@nestjs/config` · `@nestjs/terminus` · `@nestjs/swagger` · Jest + `supertest` · Docker `node:22-alpine`.
+Node **22 LTS (≥ 22.22)** · **npm** · **NestJS 11** · TypeScript estricto · **TypeORM 1.x** + `pg` · `class-validator` · `@nestjs/jwt` (sin Passport) · `bcryptjs` · `@nestjs/throttler` · `helmet` · `csv-parse` · `@nestjs/config` · `@nestjs/terminus` · `@nestjs/swagger` · Jest + `supertest` + Testcontainers (`@testcontainers/postgresql`) · Docker `node:22-alpine`.
+
+Toda librería se verifica compatible con Node 22 y NestJS 11 (`peerDependencies`, `engines`, ESM) antes de instalarla, y se instala con su versión mayor fijada.
 
 Puertos: API 3000 · Front 3001 · PostgreSQL 5432 · Adminer 8080. `api/` y `web/` son proyectos independientes (sin workspace).
 
