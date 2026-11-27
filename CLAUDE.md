@@ -22,6 +22,35 @@ Prueba técnica full-stack. Esta sesión **implementa** un diseño que ya está 
 - Siempre buenas prácticas. Si algo se aparta del enunciado, la nota va al README con el formato: *Lo que espera el negocio → Nuestra decisión → Por qué logra el resultado → Cómo cumplir el original*.
 - Idioma de la conversación y de la documentación: español. Código e identificadores: inglés.
 
+## Plan de commits del backend
+
+Cada bloque cierra con su commit `docs(ia): …`. Las pruebas e2e van en el commit de la funcionalidad que prueban.
+
+**Bloque A · Base**
+1. `chore(api): base del proyecto y configuración validada`: TS estricto, `.nvmrc` y `engines`, `@types/node` 22, sin demo, árbol `core/` `shared/` `modules/`, `@nestjs/config` que valida el `.env` de la raíz, `main.ts` con helmet, CORS con lista, `ValidationPipe` y shutdown hooks.
+2. `feat(api): manifiesto de errores, filtro global y registro de peticiones`: `error-catalog`, `AppException`, filtro con `reference` y registro sin query ni bodies de `/auth`.
+3. `feat(api): fechas UTC estrictas y utilidades de crypto`: `shared/` con sus specs.
+4. `feat(api): conexión a PostgreSQL con migraciones`: TypeORM, `data-source.ts`, scripts de migración, `synchronize: false`.
+5. `feat(api): health y documentación Swagger`: terminus (200/503) y Swagger; cada controlador documenta sus rutas.
+6. `test(api): base de datos aparte para las pruebas e2e`
+
+**Bloque B · Sesión**
+7. `feat(api): usuarios y comando para restablecer contraseña`: entidad, migración, `bcryptjs`, `reset-password`.
+8. `feat(api): login, guards globales y roles`: JWT de 15 min, `@Public()`, `@Roles()`, mensaje único, hash de relleno, throttler.
+9. `feat(api): refresh rotado con detección de reutilización y logout`
+
+**Bloque C · Catálogo**
+10. `feat(api): categorías y subcategorías`: FK compuesta y endpoints de consulta.
+11. `feat(api): reglas del UPC`: `upc.rules.ts` con su spec.
+12. `feat(api): CRUD de productos con auditoría y eliminación con constancia`: índice parcial, `CHECK`, 409.
+
+**Bloque D · Carga**
+13. `feat(api): reglas por fila de la carga`: funciones puras, una spec por trampa, categoría por mayoría y duplicados.
+14. `feat(api): comando de carga con reporte e idempotente`: `import_runs` e `import_rows`, usuarios iniciales; 106/1/13 y 0 nuevas al repetir.
+
+**Bloque E · Entrega**
+15. `build(api): Dockerfile y servicio api en el compose`: varias etapas, usuario sin privilegios, migraciones al arrancar.
+
 ## Stack (fijo)
 
 Node **22 LTS (≥ 22.13)** · **npm** · **NestJS 11** · TypeScript estricto · **TypeORM 1.x** + `pg` · `class-validator` · `@nestjs/jwt` (sin Passport) · `bcryptjs` · `@nestjs/throttler` · `helmet` · `csv-parse` · `@nestjs/config` · `@nestjs/terminus` · `@nestjs/swagger` · Jest + `supertest` · Docker `node:22-alpine`.
