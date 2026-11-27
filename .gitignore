@@ -1,0 +1,79 @@
+# .gitignore de la raíz del repositorio.
+# api/ y web/ son proyectos independientes y cada uno tiene su propio .gitignore.
+# Las reglas de aquí también aplican dentro de api/ y web/.
+#
+# IMPORTANTE: el .env de la raíz SE VERSIONA a propósito
+# (03-diseno-backend.md, "Lo que no se negocia"). Solo lleva valores locales.
+# No agregues ".env" a este archivo.
+
+# Dependencias
+node_modules/
+.pnpm-store/
+*.tgz
+
+# Builds y cachés
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+.cache/
+.eslintcache
+.turbo/
+
+# Pruebas
+coverage/
+.nyc_output/
+junit.xml
+
+# Logs y diagnósticos de Node
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Temporales y procesos
+tmp/
+.tmp/
+.temp/
+*.pid
+*.pid.lock
+*.seed
+
+# Variantes personales de las variables (estas no se versionan)
+.env.local
+.env.*.local
+
+# Llaves y certificados locales
+*.pem
+*.key
+*.crt
+*.p12
+
+# Docker: ajustes personales del compose
+docker-compose.override.yml
+compose.override.yml
+
+# Sistema operativo
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+.directory
+.Trash-*
+*~
+
+# Editores
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.history/
+*.swp
+*.swo
+*.sublime-workspace
+
+# Claude Code: preferencias locales de cada persona
+**/.claude/settings.local.json
