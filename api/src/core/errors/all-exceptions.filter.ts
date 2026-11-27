@@ -12,6 +12,11 @@ import { requestPath } from '../http/request-path';
 import { isServerError } from '../http/status';
 import { AppException } from './app.exception';
 import {
+  CONSTRAINT_ERRORS,
+  type ConstraintErrorMap,
+  readConstraintViolation,
+} from './database-errors';
+import {
   buildErrorBody,
   type ErrorBody,
   type ErrorCode,
@@ -32,6 +37,10 @@ export function createReference(): string {
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Exceptions');
+
+  constructor(
+    private readonly constraintErrors: ConstraintErrorMap = CONSTRAINT_ERRORS,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
@@ -58,6 +67,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const status = exception.getStatus();
       return buildErrorBody(CODES_BY_STATUS[status] ?? 'SOLICITUD_INVALIDA', {
         statusCode: status,
+      });
+    }
+
+    const violation = readConstraintViolation(exception);
+    const constraintError =
+      violation && this.constraintErrors[violation.constraint];
+    if (constraintError) {
+      return buildErrorBody(constraintError.code, {
+        errors: constraintError.errors,
       });
     }
 

@@ -3,6 +3,7 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsInt,
+  IsUrl,
   Matches,
   Max,
   Min,
@@ -30,6 +31,13 @@ export class EnvironmentVariables {
   @ArrayNotEmpty()
   @Matches(ORIGIN_PATTERN, { each: true })
   readonly CORS_ORIGINS!: string[];
+
+  @IsUrl({
+    protocols: ['postgres', 'postgresql'],
+    require_protocol: true,
+    require_tld: false,
+  })
+  readonly DATABASE_URL!: string;
 }
 
 export function validateEnv(

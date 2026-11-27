@@ -12,8 +12,10 @@ import { Test } from '@nestjs/testing';
 import { IsNotEmpty, IsString } from 'class-validator';
 import request from 'supertest';
 import { type App } from 'supertest/types';
+import { QueryFailedError } from 'typeorm';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 import { AppException } from './app.exception';
+import { type ConstraintErrorMap } from './database-errors';
 import { ERROR_CATALOG } from './error-catalog';
 import { createValidationPipe } from './validation';
 
@@ -49,7 +51,46 @@ class TestController {
   create(@Body() dto: CreateItemDto): CreateItemDto {
     return dto;
   }
+
+  @Get('mapped-constraint')
+  mappedConstraint(): never {
+    throw queryFailed('23505', 'uq_items_code');
+  }
+
+  @Get('unmapped-constraint')
+  unmappedConstraint(): never {
+    throw queryFailed('23505', 'uq_other');
+  }
+
+  @Get('other-database-error')
+  otherDatabaseError(): never {
+    throw queryFailed('22P02', undefined);
+  }
 }
+
+function queryFailed(
+  code: string,
+  constraint: string | undefined,
+): QueryFailedError {
+  const driverError = Object.assign(new Error('database error'), {
+    code,
+    constraint,
+  });
+  return new QueryFailedError(
+    'INSERT INTO items (code, secret) VALUES ($1, $2)',
+    ['A-1', 'secret-parameter'],
+    driverError,
+  );
+}
+
+const TEST_CONSTRAINT_ERRORS: ConstraintErrorMap = {
+  uq_items_code: {
+    code: 'VALIDACION',
+    errors: [
+      { field: 'code', code: 'CODIGO_DUPLICADO', message: 'Ya existe.' },
+    ],
+  },
+};
 
 describe('AllExceptionsFilter', () => {
   let app: INestApplication<App>;
@@ -62,7 +103,7 @@ describe('AllExceptionsFilter', () => {
 
     app = moduleRef.createNestApplication({ logger: false });
     app.useGlobalPipes(createValidationPipe());
-    app.useGlobalFilters(new AllExceptionsFilter());
+    app.useGlobalFilters(new AllExceptionsFilter(TEST_CONSTRAINT_ERRORS));
     await app.init();
   });
 
@@ -186,4 +227,36 @@ describe('AllExceptionsFilter', () => {
 
     expect(logError).not.toHaveBeenCalled();
   });
+
+  it('translates a mapped constraint violation into its catalog error', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/test/mapped-constraint')
+      .expect(400);
+
+    expect(response.body).toEqual({
+      statusCode: 400,
+      code: 'VALIDACION',
+      message: ERROR_CATALOG.VALIDACION.message,
+      errors: [
+        { field: 'code', code: 'CODIGO_DUPLICADO', message: 'Ya existe.' },
+      ],
+    });
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it.each(['/test/unmapped-constraint', '/test/other-database-error'])(
+    'treats %s as unexpected without exposing the query parameters',
+    async (path) => {
+      const response = await request(app.getHttpServer()).get(path).expect(500);
+
+      expect(response.body).toMatchObject({
+        code: 'ERROR_INTERNO',
+        reference: expect.stringMatching(/^ERR-[0-9A-F]{6}$/) as unknown,
+      });
+      expect(JSON.stringify(response.body)).not.toContain('secret-parameter');
+      expect(JSON.stringify(logError.mock.calls)).not.toContain(
+        'secret-parameter',
+      );
+    },
+  );
 });
