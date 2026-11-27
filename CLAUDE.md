@@ -24,7 +24,7 @@ Prueba técnica full-stack. Esta sesión **implementa** un diseño que ya está 
 
 ## Plan de commits del backend
 
-Cada bloque cierra con su commit `docs(ia): …`. Las pruebas e2e van en el commit de la funcionalidad que prueban.
+Cada commit va seguido de su commit `docs(ia): …` con el registro del chat. Las pruebas e2e van en el commit de la funcionalidad que prueban.
 
 **Bloque A · Base**
 1. `chore(api): base del proyecto y configuración validada`: TS estricto, `.nvmrc` y `engines`, `@types/node` 22, sin demo, árbol `core/` `shared/` `modules/`, `@nestjs/config` que valida el `.env` de la raíz, `main.ts` con helmet, CORS con lista, `ValidationPipe` y shutdown hooks.
@@ -92,7 +92,7 @@ Monolito modular con Clean Architecture ligera (§3 del diseño):
 
 ## Manifiesto de IA (`ia/`)
 
-Al cerrar cada bloque de commits, agrega una entrada en `ia/prompts/NN-titulo.md` y una fila en la bitácora de `ia/README.md` con el formato de las entradas existentes:
+Después de cada commit, agrega una entrada en `ia/prompts/NN-titulo.md` y una fila en la bitácora de `ia/README.md` con el formato de las entradas existentes:
 
 - Prompts de la persona **tal cual**, con su ortografía. Sin horas.
 - Qué propuso la IA, la decisión (Aceptado / Modificado / Descartado), por qué y el resultado con enlace.
