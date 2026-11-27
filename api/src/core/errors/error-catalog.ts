@@ -30,6 +30,11 @@ export const ERROR_CATALOG = {
     status: HttpStatus.TOO_MANY_REQUESTS,
     message: 'Demasiados intentos. Espera un momento y vuelve a intentarlo.',
   },
+  SERVICIO_NO_DISPONIBLE: {
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    message:
+      'El servicio no está disponible en este momento. Intenta de nuevo en unos minutos.',
+  },
   ERROR_INTERNO: {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     message:

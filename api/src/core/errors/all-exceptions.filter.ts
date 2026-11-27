@@ -28,6 +28,7 @@ const CODES_BY_STATUS: Readonly<Partial<Record<number, ErrorCode>>> = {
   [HttpStatus.FORBIDDEN]: 'SIN_PERMISO',
   [HttpStatus.NOT_FOUND]: 'NO_ENCONTRADO',
   [HttpStatus.TOO_MANY_REQUESTS]: 'DEMASIADOS_INTENTOS',
+  [HttpStatus.SERVICE_UNAVAILABLE]: 'SERVICIO_NO_DISPONIBLE',
 };
 
 export function createReference(): string {
@@ -60,14 +61,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return exception.body;
     }
 
-    if (
-      exception instanceof HttpException &&
-      !isServerError(exception.getStatus())
-    ) {
+    if (exception instanceof HttpException) {
       const status = exception.getStatus();
-      return buildErrorBody(CODES_BY_STATUS[status] ?? 'SOLICITUD_INVALIDA', {
-        statusCode: status,
-      });
+      const code =
+        CODES_BY_STATUS[status] ??
+        (isServerError(status) ? undefined : 'SOLICITUD_INVALIDA');
+
+      if (code) {
+        return buildErrorBody(code, { statusCode: status });
+      }
     }
 
     const violation = readConstraintViolation(exception);

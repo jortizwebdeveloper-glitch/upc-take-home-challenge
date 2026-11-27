@@ -1,20 +1,14 @@
 import { type INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app.module';
 import { TEST_DATABASE } from './setup/postgres-container';
+import { createTestApp } from './utils/create-test-app';
 
 describe('Database (e2e)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleRef.createNestApplication({ logger: false });
-    await app.init();
+    app = await createTestApp();
     dataSource = app.get(DataSource);
   });
 

@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   Body,
   ConflictException,
   Controller,
@@ -7,6 +8,7 @@ import {
   type INestApplication,
   Logger,
   Post,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { IsNotEmpty, IsString } from 'class-validator';
@@ -45,6 +47,16 @@ class TestController {
   @Get('crash')
   crash(): never {
     throw new Error('connection failed for password=secret');
+  }
+
+  @Get('unavailable')
+  unavailable(): never {
+    throw new ServiceUnavailableException({ database: { status: 'down' } });
+  }
+
+  @Get('bad-gateway')
+  badGateway(): never {
+    throw new BadGatewayException('upstream detail');
   }
 
   @Post('items')
@@ -220,6 +232,30 @@ describe('AllExceptionsFilter', () => {
       `${body.reference} GET /test/crash`,
       expect.stringContaining('connection failed'),
     );
+  });
+
+  it('keeps a 503 as SERVICIO_NO_DISPONIBLE without exposing which component failed', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/test/unavailable')
+      .expect(503);
+
+    expect(response.body).toEqual({
+      statusCode: 503,
+      code: 'SERVICIO_NO_DISPONIBLE',
+      message: ERROR_CATALOG.SERVICIO_NO_DISPONIBLE.message,
+    });
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('treats any other server error from the framework as unexpected', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/test/bad-gateway')
+      .expect(500);
+
+    expect(response.body).toMatchObject({
+      code: 'ERROR_INTERNO',
+      reference: expect.stringMatching(/^ERR-[0-9A-F]{6}$/) as unknown,
+    });
   });
 
   it('does not log client errors as failures', async () => {
