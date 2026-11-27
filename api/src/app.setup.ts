@@ -1,11 +1,15 @@
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { type INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import { type TypedConfigService } from './core/config/app-config';
+import { AllExceptionsFilter } from './core/errors/all-exceptions.filter';
+import { createValidationPipe } from './core/errors/validation';
+import { requestLogger } from './core/http/request-logger.middleware';
 
 export function configureApp(app: INestApplication): void {
   const config = app.get<TypedConfigService>(ConfigService);
 
+  app.use(requestLogger());
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -23,6 +27,7 @@ export function configureApp(app: INestApplication): void {
     origin: config.get('CORS_ORIGINS', { infer: true }),
     credentials: true,
   });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalPipes(createValidationPipe());
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();
 }
