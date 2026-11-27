@@ -31,8 +31,8 @@ Cada commit va seguido de su commit `docs(ia): …` con el registro del chat. La
 2. `feat(api): manifiesto de errores, filtro global y registro de peticiones`: `error-catalog`, `AppException`, filtro con `reference` y registro sin query ni bodies de `/auth`.
 3. `feat(api): fechas UTC estrictas y utilidades de crypto`: `shared/` con sus specs.
 4. `feat(api): conexión a PostgreSQL con migraciones y pruebas con Testcontainers`: TypeORM, `data-source.ts`, scripts de migración, `synchronize: false`, PostgreSQL efímero para e2e, mapeo de errores de Postgres por restricción (B-04).
-5. `feat(api): health y documentación Swagger`: terminus (200/503) y Swagger; cada controlador documenta sus rutas.
-6. `test(api): arranque e2e de la app completa`: la app con `configureApp` contra el PostgreSQL efímero.
+5. `feat(api): health, documentación Swagger y arranque e2e de la app`: terminus (200/503 `SERVICIO_NO_DISPONIBLE`), Swagger con CSP propia en `/docs`; cada controlador documenta sus rutas con decoradores explícitos. Incluye `createTestApp()` para las e2e.
+6. ~~`test(api): arranque e2e de la app completa`~~: **unido al 5**. Se conserva el número para no mover las referencias del registro.
 
 **Bloque B · Sesión**
 7. `feat(api): usuarios y comando para restablecer contraseña`: entidad, migración, `bcryptjs`, `reset-password`.
