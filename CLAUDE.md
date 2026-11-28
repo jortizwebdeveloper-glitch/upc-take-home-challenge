@@ -35,7 +35,7 @@ Cada commit va seguido de su commit `docs(ia): …` con el registro del chat. La
 6. ~~`test(api): arranque e2e de la app completa`~~: **unido al 5**. Se conserva el número para no mover las referencias del registro.
 
 **Bloque B · Sesión**
-7. `feat(api): usuarios y comando para restablecer contraseña`: entidad, migración, `bcryptjs`, `reset-password`.
+7. `feat(api): usuarios con puertos de repositorio y comando para restablecer contraseña`: entidad, migración, puertos `UsersRepository` y `PasswordHasher` con adaptadores de TypeORM y `bcryptjs` (B-06), `reset-password` con contraseña oculta.
 8. `feat(api): login, guards globales y roles`: JWT de 15 min, `@Public()`, `@Roles()`, mensaje único, hash de relleno, throttler.
 9. `feat(api): refresh rotado con detección de reutilización y logout`
 
@@ -66,9 +66,12 @@ Puertos: API 3000 · Front 3001 · PostgreSQL 5432 · Adminer 8080. `api/` y `we
 Monolito modular con Clean Architecture ligera (§3 del diseño):
 
 - `controller` → HTTP y DTOs, sin reglas del negocio.
-- `service` → orquesta el repositorio, las funciones de `domain/` y los errores del manifiesto.
+- `service` → orquesta los **puertos**, las funciones de `domain/` y los errores del manifiesto. No importa `typeorm`, `@nestjs/typeorm` ni librerías externas como `bcryptjs` (B-06).
 - `domain/*.rules.ts` → **funciones puras**: sin Nest, sin TypeORM, sin I/O. Cada una con su `*.spec.ts`.
-- Entidades = modelos de TypeORM.
+- `domain/*.repository.ts` y otros puertos → **clases abstractas** sin Nest ni TypeORM; sirven de token de inyección. La entidad solo entra como `import type`.
+- `infrastructure/` → adaptadores de los puertos. Es el único lugar con `Repository`, `QueryBuilder` o librerías externas. El módulo une cada puerto con su adaptador (`{ provide: Puerto, useClass: Adaptador }`) y exporta el servicio y los puertos que otros módulos necesiten, nunca el repositorio de TypeORM.
+- Entidades = modelos de TypeORM, por decisión deliberada de la persona.
+- Cada servicio tiene su spec unitario con adaptadores en memoria; los adaptadores reales se prueban en e2e.
 - `core/` (config, database, errors) y `shared/` (dates, crypto) **nunca importan módulos**. Un módulo usa a otro solo a través de su servicio exportado.
 
 ## Reglas que no se negocian
