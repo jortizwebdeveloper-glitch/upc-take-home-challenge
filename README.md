@@ -53,15 +53,17 @@ Lo que sigue documenta la solución. Lo anterior es el README original del paque
 
 **Requisitos:** Docker con Compose. Para trabajar fuera de Docker: Node 22 (22.22 o superior) y npm.
 
-## Levantar la base de datos y la API
+## Levantar la base de datos, la API y el Front
 
 El `.env` de la raíz ya viene en el repositorio, así que no hay que configurar nada.
 
 ```bash
 docker compose up -d --build
-docker compose ps          # "db" y "api" deben aparecer como (healthy)
+docker compose ps          # "db", "api" y "web" deben aparecer como (healthy)
+docker compose exec api npm run load    # carga inicial (ver más abajo)
 ```
 
+- **Front:** http://localhost:3001. Inicia sesión con las credenciales de prueba.
 - La API arranca en http://localhost:3000 y **aplica sola las migraciones** antes de abrir el puerto.
 - Estado de la API y de la base: http://localhost:3000/health
 - Documentación interactiva (Swagger): http://localhost:3000/docs
@@ -166,8 +168,9 @@ Todas viven en el `.env` de la raíz y la API las valida al arrancar: si falta u
 | `REFRESH_TOKEN_TTL_DAYS` | Vida del refresh token (7 días) |
 | `COOKIE_SECURE` | Cookie solo por HTTPS (`false` en local, que usa HTTP) |
 | `INITIAL_ADMIN_*`, `INITIAL_MANAGER_*` | Usuarios que crea la carga |
+| `NEXT_PUBLIC_API_URL` | URL de la API para el Front (argumento de *build* en el compose) |
 
-## Trabajar sin Docker (API)
+## Trabajar sin Docker
 
 Con la base del compose arriba (`docker compose up -d db`):
 
@@ -180,6 +183,16 @@ npm run load               # misma carga, leyendo ../data/productos.csv
 npm test                   # pruebas unitarias
 npm run test:e2e           # pruebas e2e en un PostgreSQL efímero (Testcontainers, requiere Docker)
 ```
+
+Front, con la API arriba:
+
+```bash
+cd web
+npm ci
+npm run dev                # http://localhost:3001
+```
+
+La URL de la API la toma de `NEXT_PUBLIC_API_URL` (por defecto `http://localhost:3000`). En Docker se pasa como argumento de *build*, porque Next la incrusta en el código del navegador. No es un secreto: el Front no guarda ninguno.
 
 ## Pruebas dentro de Docker (sin instalar Node)
 
