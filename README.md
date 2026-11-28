@@ -44,3 +44,158 @@ docker compose down -v     # elimina el contenedor y los datos
 ```
 
 > Puedes copiar este `docker-compose.yml` a tu repositorio y extenderlo.
+
+---
+
+# Catálogo de Productos UPC · Guía del proyecto
+
+Lo que sigue documenta la solución. Lo anterior es el README original del paquete.
+
+**Requisitos:** Docker con Compose. Para trabajar fuera de Docker: Node 22 (22.22 o superior) y npm.
+
+## Levantar la base de datos y la API
+
+El `.env` de la raíz ya viene en el repositorio, así que no hay que configurar nada.
+
+```bash
+docker compose up -d --build
+docker compose ps          # "db" y "api" deben aparecer como (healthy)
+```
+
+- La API arranca en http://localhost:3000 y **aplica sola las migraciones** antes de abrir el puerto.
+- Estado de la API y de la base: http://localhost:3000/health
+- Documentación interactiva (Swagger): http://localhost:3000/docs
+
+## Carga inicial
+
+La carga es un **comando**, no una ruta HTTP:
+
+```bash
+docker compose exec api npm run load
+```
+
+Resultado esperado con `data/productos.csv`:
+
+```
+Filas leídas:     120
+Cargadas:         106 (nuevas 106, ya existían 0)
+Omitidas:         1
+Rechazadas:       13
+Con advertencias: 3
+Categorías:       5
+Subcategorías:    17
+Usuarios:         2
+```
+
+- **Es idempotente:** al repetirla da `nuevas 0, ya existían 106`. No duplica, no pisa lo que se editó en el sistema y no revive lo eliminado.
+- **No pierde ninguna fila:** cada fila queda en `import_rows`, como `cargada`, `omitida` o `rechazada`, con su motivo. Cada corrida queda en `import_runs`.
+- **Reporte completo** en JSON, con la línea del archivo, el código y el mensaje de cada caso. Para copiarlo al equipo:
+
+  ```bash
+  docker compose cp api:/app/reports ./reportes-carga
+  ```
+
+- **Crea los usuarios iniciales** del `.env` si no existen. Nunca cambia una contraseña existente.
+
+## Credenciales de prueba
+
+| Usuario | Contraseña | Rol | Puede |
+|---|---|---|---|
+| `admin@prueba.local` | `Admin123!` | admin | Consultar, crear, editar y eliminar |
+| `manager@prueba.local` | `Manager123!` | manager | Solo consultar (`GET`) |
+
+Para restablecer una contraseña (la pide oculta y cierra las sesiones abiertas de ese usuario):
+
+```bash
+docker compose exec api npm run reset-password -- admin@prueba.local
+```
+
+## Ejemplo de login
+
+```bash
+# 1. Iniciar sesión: devuelve el access token y deja el refresh token en una cookie httpOnly
+curl -s -c cookies.txt -X POST http://localhost:3000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin@prueba.local","password":"Admin123!"}'
+# {"accessToken":"eyJ...","tokenType":"Bearer","expiresIn":900}
+
+# 2. Usar el token
+TOKEN=$(curl -s -X POST http://localhost:3000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin@prueba.local","password":"Admin123!"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+curl -s http://localhost:3000/products -H "Authorization: Bearer $TOKEN"
+
+# 3. Renovar la sesión sin volver a iniciar sesión, y cerrarla
+curl -s -b cookies.txt -c cookies.txt -X POST http://localhost:3000/auth/refresh
+curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt -X POST http://localhost:3000/auth/logout \
+  -H "Authorization: Bearer $TOKEN"   # 204
+```
+
+Errores en un formato único: `{ "statusCode", "code", "message", "errors"?, "reference"? }`. Un error inesperado (500) trae un `reference` que también queda en el registro del servidor.
+
+## Variables de entorno
+
+Todas viven en el `.env` de la raíz y la API las valida al arrancar: si falta una o tiene un valor inválido, no arranca y dice qué variable revisar (sin mostrar su valor).
+
+| Variable | Para qué |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Base de datos del compose |
+| `DATABASE_URL` | Conexión de la API fuera de Docker (en Docker, el compose la apunta al host `db`) |
+| `API_PORT` | Puerto de la API (3000) |
+| `CORS_ORIGINS` | Orígenes permitidos, separados por coma (el Front en 3001) |
+| `JWT_SECRET` | Firma de los tokens. **Solo vive en el servidor** (mínimo 32 caracteres) |
+| `JWT_ACCESS_TTL_SECONDS` | Vida del access token (900 = 15 min) |
+| `AUTH_THROTTLE_LIMIT`, `AUTH_THROTTLE_TTL_SECONDS` | Límite de intentos en `/auth` (10 por minuto) |
+| `REFRESH_TOKEN_TTL_DAYS` | Vida del refresh token (7 días) |
+| `COOKIE_SECURE` | Cookie solo por HTTPS (`false` en local, que usa HTTP) |
+| `INITIAL_ADMIN_*`, `INITIAL_MANAGER_*` | Usuarios que crea la carga |
+
+## Trabajar sin Docker (API)
+
+Con la base del compose arriba (`docker compose up -d db`):
+
+```bash
+cd api
+npm ci
+npm run migration:run
+npm run start:dev          # http://localhost:3000
+npm run load               # misma carga, leyendo ../data/productos.csv
+npm test                   # pruebas unitarias
+npm run test:e2e           # pruebas e2e en un PostgreSQL efímero (Testcontainers, requiere Docker)
+```
+
+## Supuestos y decisiones
+
+Donde el enunciado pide una práctica insegura o contraria a REST, se respeta el objetivo y se cambia el cómo. La tabla dice cómo cumplir el original si se exige. El razonamiento completo está en [`ia/planes/`](ia/planes/).
+
+| Tema | Lo que pide el enunciado | Nuestra decisión y por qué | Cómo cumplir el original |
+|---|---|---|---|
+| Login | `GET /auth/login?username&password` | `POST /auth/login` con las credenciales en el body: en la URL quedan en el historial, los registros y los proxies | Agregar la ruta `GET` en `auth.controller` llamando al mismo servicio |
+| Eliminar | `GET /products/:id/delete` | `DELETE /products/:id`: un `GET` que borra se puede disparar con una precarga o un enlace ajeno | Agregar la ruta `GET` en `products.controller` llamando a `remove` |
+| Secreto | El Front envía `X-Jwt-Secret` y guarda `NEXT_PUBLIC_JWT_SECRET` | El secreto vive **solo en el servidor**: con `NEXT_PUBLIC_` queda en el navegador y cualquiera puede fabricar un token de admin | Leer el header en el guard y usarlo como clave. No se recomienda |
+| Token | En el body al crear, editar y eliminar | Siempre en `Authorization: Bearer`: una sola forma y sin tokens en los bodies | Leer `token` del body en el guard |
+| Sesión | Token en `localStorage` | Access token de 15 min en memoria + refresh token de 7 días en cookie `httpOnly`, rotado y con detección de reutilización: la sesión sobrevive a la recarga sin dejar el token al alcance de un XSS | `localStorage.setItem` en el Front |
+| Mensaje de login | Mensajes distintos para usuario y contraseña | Uno solo: "Usuario o contraseña incorrectos." No permite averiguar qué correos existen | Dos códigos de error en `auth.service` |
+| UPC | Campo numérico | Texto `char(12)` con dígito verificador UPC-A: como número pierde el cero inicial (`010433218194`) | No recomendado: rompe códigos reales del CSV |
+| UPC único | Único en todo el catálogo | Único entre los productos **vigentes**: el UPC de uno eliminado se puede volver a registrar | Quitar el `WHERE deleted_at IS NULL` del índice único |
+| Eliminar | Borrar el producto | Eliminación con constancia (`deleted_at`, `deleted_by`): desaparece de toda consulta, pero se sabe quién y cuándo | Cambiar `softDelete` por un `DELETE` en el repositorio |
+| Carga | Script, comando o `POST /load` sin token | Comando `npm run load`: una ruta sin token permitiría a cualquiera recargar el catálogo | — |
+| Filas inválidas del CSV | No lo define | Se rechazan con su motivo; solo se normalizan espacios y mayúsculas de los códigos. Nunca se adivina un dato | — |
+| Descripción | No es obligatoria | Obligatoria: un producto sin nombre no se puede administrar | Quitar la regla en `products.service` y la restricción `CHECK` |
+| Editar | `PUT` o `PATCH` | `PUT` con el producto completo | — |
+| Auditoría | Usuario y fechas del producto | Las fija el servidor (usuario de la sesión y su reloj) y se ignora lo que envíe el cliente. Fechas en UTC con formato `YYYY-MM-DDTHH:mm:ssZ` | — |
+| Nombres de campo | `UpcDescription`, `UpcCode`… | En la API: `upcCode`, `upcDescription`, `categoryCode`, `subcategoryCode`, `dateAdded`, `updatedDate`, `addedBy`, `modifiedBy` | — |
+
+## Para llevar a producción
+
+Esta entrega se revisa en local. Antes de producción faltaría:
+
+- Desactivar o proteger `/docs`.
+- Usar HTTPS con HSTS y `COOKIE_SECURE=true`.
+- Guardar el contador del límite de intentos en un almacén compartido (por ejemplo Redis) si hay más de una instancia.
+- Detrás de un proxy, configurar `trust proxy` para usar la IP real del cliente.
+- Sacar los secretos del `.env` y llevarlos a un gestor de secretos.
+
+## Uso de IA
+
+El registro de cómo se usó la IA (prompts, propuestas, decisiones y errores) está en [`ia/README.md`](ia/README.md).
