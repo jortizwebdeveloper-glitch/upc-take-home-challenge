@@ -47,7 +47,9 @@ Por tiempo, la persona pidió 4 commits sin diseño previo por commit y un solo 
   - `/login` responde 200 y `/` redirige con 307 a `/products`.
   - Corre como `uid=1000(node)`; la imagen pesa 332 MB.
   - El bundle del navegador lleva `http://localhost:3000`.
-- **No verificado por la IA:** los flujos en un navegador real (login, renovar al recargar, alta, edición, eliminar, manager). La IA no tenía un navegador en esta sesión; quedan para que la persona los pruebe.
+- **No verificado por la IA:** los flujos en un navegador real (login, renovar al recargar, alta, edición, eliminar, manager). La IA no tenía un navegador en esta sesión.
+- **Prueba de la persona en el navegador:** revisó el Front levantado en Docker y lo aprobó:
+  > yo lo veo bien jajaja
 
 ## Resultado
 
