@@ -1,4 +1,8 @@
-import { formatUtcDateTime, parseUtcDateTime } from './utc-date-time';
+import {
+  formatUtcDateTime,
+  matchesUtcDateTimeFormat,
+  parseUtcDateTime,
+} from './utc-date-time';
 
 describe('parseUtcDateTime', () => {
   it('parses a valid UTC date time', () => {
@@ -76,5 +80,21 @@ describe('formatUtcDateTime', () => {
 
     expect(parsed).not.toBeNull();
     expect(formatUtcDateTime(parsed as Date)).toBe(text);
+  });
+});
+
+describe('matchesUtcDateTimeFormat', () => {
+  it('tells the format apart from the existence of the date', () => {
+    expect(matchesUtcDateTimeFormat('2026-02-30T10:00:00Z')).toBe(true);
+    expect(parseUtcDateTime('2026-02-30T10:00:00Z')).toBeNull();
+  });
+
+  it.each([
+    '15/03/2026 10:00',
+    '2026-03-15T10:00:00',
+    '2026-03-15T10:00:00.000Z',
+    '',
+  ])('rejects the format of %p', (text) => {
+    expect(matchesUtcDateTimeFormat(text)).toBe(false);
   });
 });

@@ -2,6 +2,10 @@ const UTC_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
 
 type DateTimeParts = [number, number, number, number, number, number];
 
+export function matchesUtcDateTimeFormat(text: string): boolean {
+  return UTC_DATE_TIME.test(text);
+}
+
 export function formatUtcDateTime(date: Date): string {
   return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
