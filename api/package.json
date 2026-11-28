@@ -28,7 +28,8 @@
     "migration:create": "npm run typeorm -- migration:create",
     "migration:run": "npm run typeorm -- migration:run -d src/core/database/data-source.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d src/core/database/data-source.ts",
-    "migration:show": "npm run typeorm -- migration:show -d src/core/database/data-source.ts"
+    "migration:show": "npm run typeorm -- migration:show -d src/core/database/data-source.ts",
+    "reset-password": "ts-node --transpile-only src/commands/reset-password.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -38,6 +39,7 @@
     "@nestjs/swagger": "^11.4.8",
     "@nestjs/terminus": "^11.1.1",
     "@nestjs/typeorm": "^11.0.3",
+    "bcryptjs": "^3.0.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "helmet": "^8.3.0",
