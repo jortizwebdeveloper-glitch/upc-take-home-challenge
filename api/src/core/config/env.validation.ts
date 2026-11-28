@@ -2,6 +2,7 @@ import { plainToInstance, Transform } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
+  IsBoolean,
   IsInt,
   IsString,
   IsUrl,
@@ -21,6 +22,22 @@ const toList = ({ value }: { value: unknown }): unknown =>
         .map((item) => item.trim())
         .filter((item) => item.length > 0)
     : value;
+
+const BOOLEANS: Readonly<Record<string, boolean>> = {
+  true: true,
+  false: false,
+};
+
+const toBoolean = ({
+  obj,
+  key,
+}: {
+  obj: Record<string, unknown>;
+  key: string;
+}): unknown => {
+  const raw = obj[key];
+  return typeof raw === 'string' ? (BOOLEANS[raw.trim()] ?? null) : raw;
+};
 
 export class EnvironmentVariables {
   @IsInt()
@@ -57,6 +74,15 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   readonly AUTH_THROTTLE_TTL_SECONDS!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  readonly REFRESH_TOKEN_TTL_DAYS!: number;
+
+  @Transform(toBoolean)
+  @IsBoolean()
+  readonly COOKIE_SECURE!: boolean;
 }
 
 export function validateEnv(

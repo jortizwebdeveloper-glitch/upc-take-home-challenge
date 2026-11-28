@@ -22,6 +22,10 @@ export class UsersService {
     private readonly hasher: PasswordHasher,
   ) {}
 
+  findById(id: number): Promise<User | null> {
+    return this.users.findById(id);
+  }
+
   findByUsername(raw: string): Promise<User | null> {
     return this.users.findByUsername(normalizeUsername(raw));
   }

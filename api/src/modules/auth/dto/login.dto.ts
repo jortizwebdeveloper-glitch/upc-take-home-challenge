@@ -19,7 +19,7 @@ export class LoginDto {
   readonly password!: string;
 }
 
-export class LoginResponseDto {
+export class AccessTokenResponseDto {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…' })
   readonly accessToken!: string;
 

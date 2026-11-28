@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppException } from '../core/errors/app.exception';
+import { SessionsService } from '../modules/auth/sessions.service';
 import { UsersService } from '../modules/users/users.service';
 import { CliModule } from './cli.module';
 import { createSecretReader, InputCancelledError } from './hidden-input';
@@ -52,7 +53,10 @@ async function resetPassword(args: readonly string[]): Promise<number> {
     }
 
     await users.resetPassword(user.username, password);
-    process.stdout.write(`Contraseña restablecida para ${user.username}.\n`);
+    await app.get(SessionsService).revokeAllForUser(user.id);
+    process.stdout.write(
+      `Contraseña restablecida para ${user.username}. Se cerraron sus sesiones abiertas.\n`,
+    );
     return EXIT_OK;
   } catch (error) {
     if (error instanceof InputCancelledError) {

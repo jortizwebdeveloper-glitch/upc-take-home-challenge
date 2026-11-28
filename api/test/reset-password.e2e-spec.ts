@@ -2,6 +2,7 @@ import { type INestApplication } from '@nestjs/common';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
+import { SessionsService } from '../src/modules/auth/sessions.service';
 import { PasswordHasher } from '../src/modules/users/domain/password-hasher';
 import { UsersService } from '../src/modules/users/users.service';
 import { createTestApp } from './utils/create-test-app';
@@ -69,7 +70,14 @@ describe('npm run reset-password (e2e)', () => {
     return user.passwordHash;
   }
 
-  it('resets the password and never prints it', async () => {
+  it('resets the password, closes the open sessions and never prints it', async () => {
+    const user = await users.findByUsername(ADMIN.username);
+    await app.get(SessionsService).start({
+      id: user?.id ?? 0,
+      username: ADMIN.username,
+      role: 'admin',
+    });
+
     const result = await runResetPassword(
       ['Admin@Prueba.local'],
       `${NEW_PASSWORD}\n${NEW_PASSWORD}\n`,
@@ -77,8 +85,15 @@ describe('npm run reset-password (e2e)', () => {
 
     expect(result).toMatchObject({ code: 0 });
     expect(result.output).toContain(
-      'Contraseña restablecida para admin@prueba.local.',
+      'Contraseña restablecida para admin@prueba.local. Se cerraron sus sesiones abiertas.',
     );
+    await expect(
+      app
+        .get(DataSource)
+        .query(
+          'SELECT count(*)::int AS open FROM refresh_tokens WHERE revoked_at IS NULL',
+        ),
+    ).resolves.toEqual([{ open: 0 }]);
     expect(result.output).not.toContain(NEW_PASSWORD);
     await expect(
       hasher.verify(NEW_PASSWORD, await currentHash()),

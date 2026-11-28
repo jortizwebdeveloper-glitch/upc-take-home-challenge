@@ -52,7 +52,7 @@ describe('POST /auth/login (e2e)', () => {
       username: ADMIN.username,
       role: 'admin',
     });
-    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.body).not.toHaveProperty('refreshToken');
   });
 
   it('gives the same answer for a wrong password and an unknown user', async () => {

@@ -8,6 +8,8 @@ const validEnv = {
   JWT_ACCESS_TTL_SECONDS: '900',
   AUTH_THROTTLE_LIMIT: '10',
   AUTH_THROTTLE_TTL_SECONDS: '60',
+  REFRESH_TOKEN_TTL_DAYS: '7',
+  COOKIE_SECURE: 'false',
 };
 
 describe('validateEnv', () => {
@@ -100,6 +102,31 @@ describe('validateEnv', () => {
       ).toThrow('JWT_ACCESS_TTL_SECONDS');
     },
   );
+
+  it.each([
+    ['false', false],
+    ['true', true],
+    [' true ', true],
+  ])('reads COOKIE_SECURE=%p as %p', (raw, expected) => {
+    expect(validateEnv({ ...validEnv, COOKIE_SECURE: raw }).COOKIE_SECURE).toBe(
+      expected,
+    );
+  });
+
+  it.each(['no', '0', '1', 'False', ''])(
+    'rejects COOKIE_SECURE=%p instead of guessing',
+    (raw) => {
+      expect(() => validateEnv({ ...validEnv, COOKIE_SECURE: raw })).toThrow(
+        'COOKIE_SECURE',
+      );
+    },
+  );
+
+  it.each(['0', '31'])('rejects REFRESH_TOKEN_TTL_DAYS=%s', (days) => {
+    expect(() =>
+      validateEnv({ ...validEnv, REFRESH_TOKEN_TTL_DAYS: days }),
+    ).toThrow('REFRESH_TOKEN_TTL_DAYS');
+  });
 
   it.each(['AUTH_THROTTLE_LIMIT', 'AUTH_THROTTLE_TTL_SECONDS'])(
     'rejects zero for %s',

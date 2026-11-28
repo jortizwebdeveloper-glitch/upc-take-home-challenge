@@ -3,8 +3,8 @@ import { PasswordHasher } from '../users/domain/password-hasher';
 import { type User } from '../users/user.entity';
 import { type UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
-import { AccessTokens } from './domain/access-tokens';
 import { type SessionUser } from './domain/session-user';
+import { type IssuedSession, type SessionsService } from './sessions.service';
 
 class RecordingHasher extends PasswordHasher {
   readonly verified: string[] = [];
@@ -16,18 +16,6 @@ class RecordingHasher extends PasswordHasher {
   verify(password: string, passwordHash: string): Promise<boolean> {
     this.verified.push(passwordHash);
     return Promise.resolve(passwordHash === `hashed:${password}`);
-  }
-}
-
-class FakeAccessTokens extends AccessTokens {
-  readonly lifetimeSeconds = 900;
-
-  sign(user: SessionUser): Promise<string> {
-    return Promise.resolve(`token-for:${user.id}:${user.role}`);
-  }
-
-  verify(): Promise<SessionUser | null> {
-    return Promise.resolve(null);
   }
 }
 
@@ -44,6 +32,21 @@ function usersWith(user: User | null): UsersService {
   } as unknown as UsersService;
 }
 
+function recordingSessions(started: SessionUser[]): SessionsService {
+  return {
+    start: (user: SessionUser): Promise<IssuedSession> => {
+      started.push(user);
+      return Promise.resolve({
+        accessToken: `token-for:${user.id}`,
+        tokenType: 'Bearer',
+        expiresIn: 900,
+        refreshToken: 'refresh',
+        refreshExpiresAt: new Date(0),
+      });
+    },
+  } as unknown as SessionsService;
+}
+
 async function errorOf(action: Promise<unknown>): Promise<AppException> {
   try {
     await action;
@@ -58,29 +61,32 @@ async function errorOf(action: Promise<unknown>): Promise<AppException> {
 
 describe('AuthService', () => {
   let hasher: RecordingHasher;
+  let started: SessionUser[];
 
   async function serviceWith(user: User | null): Promise<AuthService> {
     hasher = new RecordingHasher();
+    started = [];
     const service = new AuthService(
       usersWith(user),
       hasher,
-      new FakeAccessTokens(),
+      recordingSessions(started),
     );
     await service.onModuleInit();
     return service;
   }
 
-  it('returns a bearer token for valid credentials', async () => {
+  it('starts a session with the user data for valid credentials', async () => {
     const service = await serviceWith(ADMIN);
 
-    await expect(service.login(ADMIN.username, 'Admin123!')).resolves.toEqual({
-      accessToken: 'token-for:7:admin',
-      tokenType: 'Bearer',
-      expiresIn: 900,
-    });
+    await expect(
+      service.login(ADMIN.username, 'Admin123!'),
+    ).resolves.toMatchObject({ accessToken: 'token-for:7' });
+    expect(started).toEqual([
+      { id: 7, username: ADMIN.username, role: 'admin' },
+    ]);
   });
 
-  it('answers CREDENCIALES_INVALIDAS for a wrong password', async () => {
+  it('answers CREDENCIALES_INVALIDAS for a wrong password and starts no session', async () => {
     const service = await serviceWith(ADMIN);
 
     const error = await errorOf(service.login(ADMIN.username, 'Otra123!'));
@@ -90,6 +96,7 @@ describe('AuthService', () => {
       code: 'CREDENCIALES_INVALIDAS',
       message: 'Usuario o contraseña incorrectos.',
     });
+    expect(started).toEqual([]);
   });
 
   it('gives the same answer for an unknown user', async () => {

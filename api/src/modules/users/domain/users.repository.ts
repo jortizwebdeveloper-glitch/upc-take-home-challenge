@@ -8,6 +8,8 @@ export interface UserToInsert {
 }
 
 export abstract class UsersRepository {
+  abstract findById(id: number): Promise<User | null>;
+
   abstract findByUsername(username: string): Promise<User | null>;
 
   abstract insertIfMissing(user: UserToInsert): Promise<boolean>;

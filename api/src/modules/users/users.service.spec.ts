@@ -7,6 +7,10 @@ import { UsersService } from './users.service';
 class InMemoryUsersRepository extends UsersRepository {
   readonly rows: User[] = [];
 
+  findById(id: number): Promise<User | null> {
+    return Promise.resolve(this.rows.find((row) => row.id === id) ?? null);
+  }
+
   findByUsername(username: string): Promise<User | null> {
     return Promise.resolve(
       this.rows.find((row) => row.username === username) ?? null,

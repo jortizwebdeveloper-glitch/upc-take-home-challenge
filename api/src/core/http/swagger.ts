@@ -3,7 +3,10 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 export const DOCS_PATH = 'docs';
 
-export function setupSwagger(app: INestApplication): void {
+export function setupSwagger(
+  app: INestApplication,
+  refreshCookieName: string,
+): void {
   const config = new DocumentBuilder()
     .setTitle('API · Catálogo de Productos UPC')
     .setDescription(
@@ -11,6 +14,7 @@ export function setupSwagger(app: INestApplication): void {
     )
     .setVersion('1.0')
     .addBearerAuth()
+    .addCookieAuth(refreshCookieName, undefined, refreshCookieName)
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
