@@ -4,6 +4,10 @@ const validEnv = {
   API_PORT: '3000',
   CORS_ORIGINS: 'http://localhost:3001',
   DATABASE_URL: 'postgresql://prueba:prueba123@localhost:5432/productos_upc',
+  JWT_SECRET: 'x'.repeat(32),
+  JWT_ACCESS_TTL_SECONDS: '900',
+  AUTH_THROTTLE_LIMIT: '10',
+  AUTH_THROTTLE_TTL_SECONDS: '60',
 };
 
 describe('validateEnv', () => {
@@ -76,4 +80,31 @@ describe('validateEnv', () => {
       'secret-password',
     );
   });
+
+  it('rejects a JWT secret shorter than 32 characters without revealing it', () => {
+    const secret = 'cambia-este-secreto';
+
+    expect(() => validateEnv({ ...validEnv, JWT_SECRET: secret })).toThrow(
+      'JWT_SECRET',
+    );
+    expect(() => validateEnv({ ...validEnv, JWT_SECRET: secret })).not.toThrow(
+      secret,
+    );
+  });
+
+  it.each(['59', '3601', '15m'])(
+    'rejects the access token lifetime %s',
+    (ttl) => {
+      expect(() =>
+        validateEnv({ ...validEnv, JWT_ACCESS_TTL_SECONDS: ttl }),
+      ).toThrow('JWT_ACCESS_TTL_SECONDS');
+    },
+  );
+
+  it.each(['AUTH_THROTTLE_LIMIT', 'AUTH_THROTTLE_TTL_SECONDS'])(
+    'rejects zero for %s',
+    (key) => {
+      expect(() => validateEnv({ ...validEnv, [key]: '0' })).toThrow(key);
+    },
+  );
 });

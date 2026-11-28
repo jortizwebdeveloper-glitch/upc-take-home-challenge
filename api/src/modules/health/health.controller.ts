@@ -12,11 +12,13 @@ import {
   TypeOrmHealthIndicator,
 } from '@nestjs/terminus';
 import { ErrorResponseDto } from '../../core/errors/error-response.dto';
+import { Public } from '../auth/decorators';
 
 export const HEALTH_PATH = 'health';
 const DATABASE_PING_TIMEOUT_MS = 1500;
 
 @ApiTags('health')
+@Public()
 @Controller(HEALTH_PATH)
 export class HealthController {
   constructor(

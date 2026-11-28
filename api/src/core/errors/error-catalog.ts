@@ -18,6 +18,10 @@ export const ERROR_CATALOG = {
     status: HttpStatus.UNAUTHORIZED,
     message: 'Necesitas iniciar sesión.',
   },
+  CREDENCIALES_INVALIDAS: {
+    status: HttpStatus.UNAUTHORIZED,
+    message: 'Usuario o contraseña incorrectos.',
+  },
   SIN_PERMISO: {
     status: HttpStatus.FORBIDDEN,
     message: 'No tienes permiso para realizar esta acción.',

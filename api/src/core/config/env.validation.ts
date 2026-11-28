@@ -3,10 +3,12 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsInt,
+  IsString,
   IsUrl,
   Matches,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from 'class-validator';
 
@@ -38,6 +40,23 @@ export class EnvironmentVariables {
     require_tld: false,
   })
   readonly DATABASE_URL!: string;
+
+  @IsString()
+  @MinLength(32)
+  readonly JWT_SECRET!: string;
+
+  @IsInt()
+  @Min(60)
+  @Max(3600)
+  readonly JWT_ACCESS_TTL_SECONDS!: number;
+
+  @IsInt()
+  @Min(1)
+  readonly AUTH_THROTTLE_LIMIT!: number;
+
+  @IsInt()
+  @Min(1)
+  readonly AUTH_THROTTLE_TTL_SECONDS!: number;
 }
 
 export function validateEnv(
