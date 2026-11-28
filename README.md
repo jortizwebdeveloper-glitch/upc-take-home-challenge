@@ -66,6 +66,23 @@ docker compose ps          # "db" y "api" deben aparecer como (healthy)
 - Estado de la API y de la base: http://localhost:3000/health
 - Documentación interactiva (Swagger): http://localhost:3000/docs
 
+## Documentación de la API (Swagger)
+
+La API se documenta sola con Swagger (OpenAPI 3) a partir de los controladores y DTOs, así que siempre coincide con el código.
+
+- **Interfaz interactiva:** http://localhost:3000/docs
+- **Documento OpenAPI en JSON:** http://localhost:3000/docs/json (se puede importar en Postman o Insomnia)
+
+Incluye todas las rutas (`/auth`, `/products`, `/categories`, `/health`), con sus cuerpos, respuestas y códigos de error, incluido el 403 de las rutas que solo puede usar el admin.
+
+Para probar las rutas protegidas desde Swagger:
+
+1. Ejecuta `POST /auth/login` con las credenciales de prueba (ver "Credenciales de prueba") y copia el `accessToken`.
+2. Pulsa **Authorize**, pega el token en `bearer` y confirma.
+3. Desde ahí, cada petición lleva `Authorization: Bearer <token>`. El token dura 15 min; si vence, repite el login.
+
+`/docs` tiene su propia política de seguridad de contenido (CSP), separada de la del resto de la API. En producción se desactivaría o se protegería (ver "Para llevar a producción").
+
 ## Carga inicial
 
 La carga es un **comando**, no una ruta HTTP:
