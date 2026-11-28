@@ -240,6 +240,42 @@ Esta entrega se revisa en local. Antes de producción faltaría:
 - Detrás de un proxy, configurar `trust proxy` para usar la IP real del cliente.
 - Sacar los secretos del `.env` y llevarlos a un gestor de secretos.
 
-## Uso de IA
+## Desarrollo asistido por IA
 
-El registro de cómo se usó la IA (prompts, propuestas, decisiones y errores) está en [`ia/README.md`](ia/README.md).
+Este proyecto se construyó **con asistencia de IA (Claude Code)**. El objetivo fue demostrar que se puede llevar un producto completo a un estándar alto de buenas prácticas en muy poco tiempo, sin que la velocidad se coma la calidad. La IA fue una herramienta dirigida: **la persona definió el método y tomó cada decisión**; la IA propuso, ejecutó y verificó.
+
+**Cómo se trabajó**
+
+1. **Primero entender, después codificar.** Antes de escribir una línea se evaluó el ejercicio en planes versionados ([`ia/planes/`](ia/planes/)):
+   - El concepto del negocio, con 21 reglas.
+   - El análisis del CSV, trampa por trampa.
+   - El diseño de la API y el del Front.
+2. **Un commit a la vez.** En la API, cada commit tuvo su diseño aprobado antes de implementar y cada desvío del plan quedó registrado como ajuste (Anexo B del diseño). En el Front, por tiempo, se mostró el resultado de cada commit.
+3. **Todo verificado, no supuesto.** Lint, tipos estrictos, 359 pruebas unitarias y 92 e2e contra un PostgreSQL real y efímero, y la prueba de aceptación de la carga (106 / 1 / 13) en Docker.
+4. **Trazabilidad completa del uso de IA** en [`ia/README.md`](ia/README.md): los prompts tal cual, qué se aceptó, qué se modificó o descartó, y **los errores de la IA** con cómo se detectaron.
+
+**Las adversidades del ejercicio y cómo se resolvieron**
+
+| Adversidad | Cómo se resolvió |
+|---|---|
+| El enunciado pide prácticas inseguras: credenciales en la URL, el secreto del JWT en el navegador, el token en `localStorage`, eliminar con un `GET`, una carga sin token | Se cumple el objetivo con el estándar seguro y se documenta cómo cumplir el original ("Supuestos y decisiones") |
+| Pide guardar el UPC como número, lo que borra el cero inicial de códigos reales | UPC como texto de 12 dígitos con dígito verificador |
+| El CSV trae trampas a propósito: 11 dígitos, notación científica, una letra O en lugar de cero, dígito verificador falso, duplicados idénticos y en conflicto, Id repetido, fechas inexistentes, otro formato de fecha, auditoría imposible, una coma sin comillas | Cada trampa tiene su regla y su prueba; la carga no aborta por una fila, nunca adivina un dato y reporta cada caso con su línea y motivo |
+| Requisitos ambiguos (qué pasa con una fila inválida, si la carga se puede repetir, qué significa "eliminar") | Se resolvieron como reglas del negocio explícitas antes de codificar |
+| Tiempo muy limitado, sobre todo para el Front (menos de una hora) | El plan del Front se comprimió de 8 a 4 commits, sin bajar los controles de la API, que es donde vive la seguridad |
+
+## Pendientes y trade-offs
+
+Decisiones tomadas a conciencia por tiempo o alcance:
+
+| Tema | Estado | Trade-off |
+|---|---|---|
+| Pruebas automáticas del Front | **Pendiente** | El Front se verificó con lint, tipos, *build* y prueba manual en el navegador. La API, donde viven las reglas y la seguridad, sí tiene 451 pruebas |
+| Token en memoria del navegador | Decidido | Más simple y sin tocar la API. Un BFF (tokens solo en cookies del servidor de Next) protegería mejor ante un XSS; quedó descartado por tiempo |
+| Listado sin paginación | Decidido | El enunciado pide el listado completo (106 productos). Con un catálogo grande habría que paginar en la API y en la tabla |
+| Tamaño de la imagen de la API (412 MB) | Pendiente | `typeorm` arrastra `ts-node` y `typescript` como dependencia opcional y npm los instala igual. Funciona; se puede optimizar |
+| Pruebas en Docker con Docker *rootless* | Sin probar | La configuración está documentada, pero solo se probó con Docker con root |
+| El contenedor de pruebas monta el socket de Docker | Decidido | Lo necesita Testcontainers. Solo lo usa el servicio `api-test`, bajo demanda; la API nunca |
+| Historial completo de cambios | Fuera de alcance | Se guarda quién y cuándo dio de alta, modificó y eliminó, no cada versión del producto |
+| Gestión de usuarios, roles y categorías desde la pantalla | Fuera de alcance | Los usuarios vienen con la carga y soporte restablece contraseñas con un comando; las categorías nacen solo del CSV oficial |
+| Paso a producción | Pendiente | Ver "Para llevar a producción" |
