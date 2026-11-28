@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { useSession } from "@/features/auth/useSession";
+import { ProductsProvider } from "@/features/products/ProductsContext";
+import { ProductTable } from "@/features/products/ProductTable";
 
 export default function ProductsLayout({ children }: LayoutProps<"/products">) {
   const { status, user, logout } = useSession();
@@ -34,7 +36,12 @@ export default function ProductsLayout({ children }: LayoutProps<"/products">) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl p-4">{children}</main>
+      <ProductsProvider>
+        <main className="mx-auto flex max-w-7xl flex-col gap-4 p-4 lg:flex-row lg:items-start">
+          <ProductTable />
+          {children}
+        </main>
+      </ProductsProvider>
     </div>
   );
 }
