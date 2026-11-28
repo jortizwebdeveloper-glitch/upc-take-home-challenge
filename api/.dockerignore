@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+reports
+test
+*.tsbuildinfo
+.env
+.env.*
+.git
+.gitignore
+Dockerfile
+.dockerignore
+eslint.config.mjs
+.prettierrc
+*.md
