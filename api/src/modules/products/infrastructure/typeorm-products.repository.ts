@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Not, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import {
   type NewProduct,
   type ProductChanges,
+  type ProductReference,
   ProductsRepository,
 } from '../domain/products.repository';
 import { Product } from '../product.entity';
+import { inTransaction } from '../../../core/database/typeorm-transaction-runner';
 
 @Injectable()
 export class TypeOrmProductsRepository extends ProductsRepository {
@@ -16,31 +18,35 @@ export class TypeOrmProductsRepository extends ProductsRepository {
     super();
   }
 
+  private get productsStore(): Repository<Product> {
+    return inTransaction(this.products);
+  }
+
   findActive(): Promise<Product[]> {
-    return this.products.find({
+    return this.productsStore.find({
       order: { upcDescription: 'ASC', id: 'ASC' },
     });
   }
 
   findActiveById(id: number): Promise<Product | null> {
-    return this.products.findOneBy({ id });
+    return this.productsStore.findOneBy({ id });
   }
 
   activeUpcExists(upcCode: string, exceptId?: number): Promise<boolean> {
-    return this.products.existsBy(
+    return this.productsStore.existsBy(
       exceptId === undefined ? { upcCode } : { upcCode, id: Not(exceptId) },
     );
   }
 
   async create(product: NewProduct): Promise<Product> {
-    const result = await this.products.insert(product);
+    const result = await this.productsStore.insert(product);
     const [identifier] = result.identifiers as { id: number }[];
 
-    return this.products.findOneByOrFail({ id: identifier?.id });
+    return this.productsStore.findOneByOrFail({ id: identifier?.id });
   }
 
   async update(id: number, changes: ProductChanges): Promise<Product | null> {
-    const result = await this.products.update(
+    const result = await this.productsStore.update(
       { id, deletedAt: IsNull() },
       changes,
     );
@@ -53,11 +59,47 @@ export class TypeOrmProductsRepository extends ProductsRepository {
     deletedBy: string,
     deletedAt: Date,
   ): Promise<boolean> {
-    const result = await this.products.update(
+    const result = await this.productsStore.update(
       { id, deletedAt: IsNull() },
       { deletedAt, deletedBy },
     );
 
     return result.affected === 1;
+  }
+
+  async findReferencesByUpc(
+    upcCodes: readonly string[],
+  ): Promise<ProductReference[]> {
+    if (upcCodes.length === 0) {
+      return [];
+    }
+
+    const found = await this.productsStore.find({
+      select: { id: true, upcCode: true, deletedAt: true },
+      where: { upcCode: In([...upcCodes]) },
+      withDeleted: true,
+    });
+
+    return found.map(({ id, upcCode, deletedAt }) => ({
+      id,
+      upcCode,
+      deleted: deletedAt !== null,
+    }));
+  }
+
+  async insertMany(
+    products: readonly NewProduct[],
+  ): Promise<ProductReference[]> {
+    if (products.length === 0) {
+      return [];
+    }
+
+    await this.productsStore.insert([...products]);
+    const inserted = await this.productsStore.find({
+      select: { id: true, upcCode: true },
+      where: { upcCode: In(products.map(({ upcCode }) => upcCode)) },
+    });
+
+    return inserted.map(({ id, upcCode }) => ({ id, upcCode, deleted: false }));
   }
 }

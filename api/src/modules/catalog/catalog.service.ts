@@ -33,4 +33,18 @@ export class CatalogService {
       normalizeCatalogCode(subcategoryCode),
     );
   }
+
+  async categoriesOfSubcategories(
+    codes: readonly string[],
+  ): Promise<Map<string, string>> {
+    const found = await this.catalog.findSubcategoriesByCode(codes);
+    return new Map(found.map((row) => [row.code, row.categoryCode]));
+  }
+
+  addMissing(
+    categories: readonly string[],
+    subcategories: readonly SubcategoryView[],
+  ): Promise<void> {
+    return this.catalog.insertMissing(categories, subcategories);
+  }
 }

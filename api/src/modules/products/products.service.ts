@@ -4,6 +4,7 @@ import { type FieldError } from '../../core/errors/error-catalog';
 import { CatalogService } from '../catalog/catalog.service';
 import { normalizeCatalogCode } from '../catalog/domain/catalog-code.rules';
 import {
+  type NewProduct,
   type ProductData,
   ProductsRepository,
 } from './domain/products.repository';
@@ -89,6 +90,23 @@ export class ProductsService {
     if (!deleted) {
       throw new AppException('NO_ENCONTRADO');
     }
+  }
+
+  async idsByUpcIncludingDeleted(
+    upcCodes: readonly string[],
+  ): Promise<Map<string, number>> {
+    const found = await this.products.findReferencesByUpc(upcCodes);
+    const preferred = [...found].sort(
+      (a, b) => Number(b.deleted) - Number(a.deleted) || a.id - b.id,
+    );
+    return new Map(preferred.map(({ upcCode, id }) => [upcCode, id]));
+  }
+
+  async importProducts(
+    products: readonly NewProduct[],
+  ): Promise<Map<string, number>> {
+    const inserted = await this.products.insertMany(products);
+    return new Map(inserted.map(({ upcCode, id }) => [upcCode, id]));
   }
 
   private async validated(input: ProductInput): Promise<ProductData> {

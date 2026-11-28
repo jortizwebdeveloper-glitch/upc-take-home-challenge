@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { type UserToInsert, UsersRepository } from '../domain/users.repository';
 import { User } from '../user.entity';
+import { inTransaction } from '../../../core/database/typeorm-transaction-runner';
 
 @Injectable()
 export class TypeOrmUsersRepository extends UsersRepository {
@@ -12,16 +13,20 @@ export class TypeOrmUsersRepository extends UsersRepository {
     super();
   }
 
+  private get usersStore(): Repository<User> {
+    return inTransaction(this.users);
+  }
+
   findById(id: number): Promise<User | null> {
-    return this.users.findOneBy({ id });
+    return this.usersStore.findOneBy({ id });
   }
 
   findByUsername(username: string): Promise<User | null> {
-    return this.users.findOneBy({ username });
+    return this.usersStore.findOneBy({ username });
   }
 
   async insertIfMissing(user: UserToInsert): Promise<boolean> {
-    const result = await this.users
+    const result = await this.usersStore
       .createQueryBuilder()
       .insert()
       .values(user)
@@ -34,6 +39,6 @@ export class TypeOrmUsersRepository extends UsersRepository {
   }
 
   async updatePasswordHash(id: number, passwordHash: string): Promise<void> {
-    await this.users.update({ id }, { passwordHash });
+    await this.usersStore.update({ id }, { passwordHash });
   }
 }

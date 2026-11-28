@@ -42,6 +42,31 @@ class InMemoryCatalog extends CatalogRepository {
       this.subcategories.filter((item) => item.categoryCode === categoryCode),
     );
   }
+
+  findSubcategoriesByCode(
+    codes: readonly string[],
+  ): Promise<SubcategoryView[]> {
+    return Promise.resolve(
+      this.subcategories.filter((item) => codes.includes(item.code)),
+    );
+  }
+
+  insertMissing(
+    categories: readonly string[],
+    subcategories: readonly SubcategoryView[],
+  ): Promise<void> {
+    for (const code of categories) {
+      if (!this.categories.some((item) => item.code === code)) {
+        this.categories.push({ code });
+      }
+    }
+    for (const subcategory of subcategories) {
+      if (!this.subcategories.some((item) => item.code === subcategory.code)) {
+        this.subcategories.push(subcategory);
+      }
+    }
+    return Promise.resolve();
+  }
 }
 
 describe('CatalogService', () => {

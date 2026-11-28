@@ -32,7 +32,24 @@ export interface ImportPlan {
   readonly subcategories: readonly PlannedSubcategory[];
 }
 
-const byLine = (
+export function catalogOf(loaded: readonly ValidRow[]): {
+  categories: string[];
+  subcategories: PlannedSubcategory[];
+} {
+  const subcategories = new Map<string, string>();
+  for (const { product } of loaded) {
+    subcategories.set(product.subcategoryCode, product.categoryCode);
+  }
+
+  return {
+    categories: [...new Set(subcategories.values())].sort(),
+    subcategories: [...subcategories]
+      .map(([code, categoryCode]) => ({ code, categoryCode }))
+      .sort((a, b) => a.code.localeCompare(b.code)),
+  };
+}
+
+export const byLine = (
   a: { readonly line: number },
   b: { readonly line: number },
 ): number => a.line - b.line;
@@ -101,11 +118,6 @@ export function planImport(rows: readonly SourceRow[]): ImportPlan {
   });
   const loadedByUpc = new Map(loaded.map((row) => [row.product.upcCode, row]));
 
-  const subcategories = new Map<string, string>();
-  for (const { product } of loaded) {
-    subcategories.set(product.subcategoryCode, product.categoryCode);
-  }
-
   return {
     read: rows.length,
     loaded,
@@ -119,9 +131,6 @@ export function planImport(rows: readonly SourceRow[]): ImportPlan {
     rejected: rejected
       .map((row) => pointToExistingCode(row, loadedByUpc))
       .sort(byLine),
-    categories: [...new Set(subcategories.values())].sort(),
-    subcategories: [...subcategories]
-      .map(([code, categoryCode]) => ({ code, categoryCode }))
-      .sort((a, b) => a.code.localeCompare(b.code)),
+    ...catalogOf(loaded),
   };
 }

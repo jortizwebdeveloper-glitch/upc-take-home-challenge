@@ -3,6 +3,7 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsBoolean,
+  IsEmail,
   IsInt,
   IsString,
   IsUrl,
@@ -83,6 +84,20 @@ export class EnvironmentVariables {
   @Transform(toBoolean)
   @IsBoolean()
   readonly COOKIE_SECURE!: boolean;
+
+  @IsEmail()
+  readonly INITIAL_ADMIN_USERNAME!: string;
+
+  @IsString()
+  @MinLength(8)
+  readonly INITIAL_ADMIN_PASSWORD!: string;
+
+  @IsEmail()
+  readonly INITIAL_MANAGER_USERNAME!: string;
+
+  @IsString()
+  @MinLength(8)
+  readonly INITIAL_MANAGER_PASSWORD!: string;
 }
 
 export function validateEnv(

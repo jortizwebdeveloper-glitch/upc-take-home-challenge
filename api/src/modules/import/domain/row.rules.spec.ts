@@ -1,6 +1,11 @@
 import { CSV_TRAPS } from './csv-traps.fixture';
-import { type RejectedRow, type SourceRow, type ValidRow } from './import-row';
-import { checkRow, toSourceId } from './row.rules';
+import {
+  type RejectedRow,
+  SOURCE_COLUMNS,
+  type SourceRow,
+  type ValidRow,
+} from './import-row';
+import { checkRow, headerProblem, toSourceId } from './row.rules';
 
 function valid(row: SourceRow): ValidRow {
   const checked = checkRow(row);
@@ -258,5 +263,22 @@ describe('toSourceId', () => {
     ['1e3', null],
   ])('reads %p as %p', (text, expected) => {
     expect(toSourceId(text)).toBe(expected);
+  });
+});
+
+describe('headerProblem', () => {
+  it('accepts the header of the file, ignoring spaces around the names', () => {
+    expect(headerProblem(SOURCE_COLUMNS.map((name) => ` ${name}`))).toBeNull();
+  });
+
+  it.each([
+    [[]],
+    [SOURCE_COLUMNS.slice(0, 8)],
+    [[...SOURCE_COLUMNS].reverse()],
+    [SOURCE_COLUMNS.map((name) => name.toLowerCase())],
+  ])('rejects the header %p before loading anything', (header) => {
+    expect(headerProblem(header)).toBe(
+      'El encabezado del archivo no es el esperado. Se espera: Id,UpcDescription,UpcCode,CategoryCode,SubCategoryCode,DateAdded,UpdatedDate,AddedBy,ModifiedBy. No se cargó nada.',
+    );
   });
 });

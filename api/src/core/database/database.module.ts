@@ -1,9 +1,12 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { type TypedConfigService } from '../config/app-config';
 import { baseDataSourceOptions } from './database.options';
+import { TransactionRunner } from './transaction-runner';
+import { TypeOrmTransactionRunner } from './typeorm-transaction-runner';
 
+@Global()
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
@@ -14,5 +17,9 @@ import { baseDataSourceOptions } from './database.options';
       }),
     }),
   ],
+  providers: [
+    { provide: TransactionRunner, useClass: TypeOrmTransactionRunner },
+  ],
+  exports: [TransactionRunner],
 })
 export class DatabaseModule {}

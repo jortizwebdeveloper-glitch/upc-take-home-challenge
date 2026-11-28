@@ -10,6 +10,10 @@ const validEnv = {
   AUTH_THROTTLE_TTL_SECONDS: '60',
   REFRESH_TOKEN_TTL_DAYS: '7',
   COOKIE_SECURE: 'false',
+  INITIAL_ADMIN_USERNAME: 'admin@prueba.local',
+  INITIAL_ADMIN_PASSWORD: 'Admin123!',
+  INITIAL_MANAGER_USERNAME: 'manager@prueba.local',
+  INITIAL_MANAGER_PASSWORD: 'Manager123!',
 };
 
 describe('validateEnv', () => {
@@ -132,6 +136,23 @@ describe('validateEnv', () => {
     'rejects zero for %s',
     (key) => {
       expect(() => validateEnv({ ...validEnv, [key]: '0' })).toThrow(key);
+    },
+  );
+
+  it.each(['INITIAL_ADMIN_USERNAME', 'INITIAL_MANAGER_USERNAME'])(
+    'rejects %s when it is not an email',
+    (key) => {
+      expect(() => validateEnv({ ...validEnv, [key]: 'admin' })).toThrow(key);
+    },
+  );
+
+  it.each(['INITIAL_ADMIN_PASSWORD', 'INITIAL_MANAGER_PASSWORD'])(
+    'rejects %s shorter than 8 characters without revealing it',
+    (key) => {
+      const env = { ...validEnv, [key]: 'corta7!' };
+
+      expect(() => validateEnv(env)).toThrow(key);
+      expect(() => validateEnv(env)).not.toThrow('corta7!');
     },
   );
 });

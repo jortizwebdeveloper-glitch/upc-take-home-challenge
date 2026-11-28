@@ -20,6 +20,12 @@ export interface ProductChanges extends ProductData {
   readonly modifiedBy: string;
 }
 
+export interface ProductReference {
+  readonly id: number;
+  readonly upcCode: string;
+  readonly deleted: boolean;
+}
+
 export abstract class ProductsRepository {
   abstract findActive(): Promise<Product[]>;
 
@@ -39,4 +45,12 @@ export abstract class ProductsRepository {
     deletedBy: string,
     deletedAt: Date,
   ): Promise<boolean>;
+
+  abstract findReferencesByUpc(
+    upcCodes: readonly string[],
+  ): Promise<ProductReference[]>;
+
+  abstract insertMany(
+    products: readonly NewProduct[],
+  ): Promise<ProductReference[]>;
 }

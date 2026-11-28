@@ -3,6 +3,7 @@ import { type CatalogService } from '../catalog/catalog.service';
 import {
   type NewProduct,
   type ProductChanges,
+  type ProductReference,
   ProductsRepository,
 } from './domain/products.repository';
 import { type Product } from './product.entity';
@@ -61,6 +62,21 @@ class InMemoryProducts extends ProductsRepository {
       Object.assign(row, { deletedAt, deletedBy });
     }
     return row !== null;
+  }
+
+  references: ProductReference[] = [];
+
+  findReferencesByUpc(): Promise<ProductReference[]> {
+    return Promise.resolve(this.references);
+  }
+
+  insertMany(products: readonly NewProduct[]): Promise<ProductReference[]> {
+    return Promise.all(
+      products.map(async (product) => {
+        const { id, upcCode } = await this.create(product);
+        return { id, upcCode, deleted: false };
+      }),
+    );
   }
 }
 
@@ -218,4 +234,22 @@ describe('ProductsService', () => {
       expect((await errorOf(act(service))).body.code).toBe('NO_ENCONTRADO');
     },
   );
+
+  it('prefers the active product, then the newest deleted one, for each UPC', async () => {
+    repository.references = [
+      { id: 7, upcCode: '010433218194', deleted: false },
+      { id: 9, upcCode: '010433218194', deleted: true },
+      { id: 3, upcCode: '036000291452', deleted: true },
+      { id: 5, upcCode: '036000291452', deleted: true },
+    ];
+
+    await expect(
+      service.idsByUpcIncludingDeleted(['010433218194', '036000291452']),
+    ).resolves.toEqual(
+      new Map([
+        ['010433218194', 7],
+        ['036000291452', 5],
+      ]),
+    );
+  });
 });

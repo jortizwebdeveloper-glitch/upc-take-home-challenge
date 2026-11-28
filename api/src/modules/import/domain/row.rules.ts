@@ -244,3 +244,14 @@ export function checkRow(row: SourceRow): CheckedRow {
     },
   };
 }
+
+export function headerProblem(header: readonly string[]): string | null {
+  const found = header.map((name) => name.trim());
+  const matches =
+    found.length === SOURCE_COLUMNS.length &&
+    SOURCE_COLUMNS.every((column, index) => found[index] === column);
+
+  return matches
+    ? null
+    : `El encabezado del archivo no es el esperado. Se espera: ${SOURCE_COLUMNS.join(',')}. No se cargó nada.`;
+}

@@ -18,4 +18,13 @@ export abstract class CatalogRepository {
     categoryCode: string,
     subcategoryCode: string,
   ): Promise<boolean>;
+
+  abstract findSubcategoriesByCode(
+    codes: readonly string[],
+  ): Promise<SubcategoryView[]>;
+
+  abstract insertMissing(
+    categories: readonly string[],
+    subcategories: readonly SubcategoryView[],
+  ): Promise<void>;
 }
