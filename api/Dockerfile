@@ -10,6 +10,12 @@ COPY nest-cli.json tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN npm run build
 
+FROM deps AS test
+COPY nest-cli.json tsconfig.json tsconfig.build.json ./
+COPY src ./src
+COPY test ./test
+CMD ["sh", "-c", "npm test && npm run test:e2e"]
+
 FROM node:22-alpine AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./

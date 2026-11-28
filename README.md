@@ -164,6 +164,20 @@ npm test                   # pruebas unitarias
 npm run test:e2e           # pruebas e2e en un PostgreSQL efímero (Testcontainers, requiere Docker)
 ```
 
+## Pruebas dentro de Docker (sin instalar Node)
+
+```bash
+docker compose --profile test run --rm api-test             # unitarias + e2e
+docker compose --profile test run --rm api-test npm test    # solo unitarias
+```
+
+- **Unitarias:** reglas del UPC, fechas estrictas, cada trampa del CSV y servicios con adaptadores en memoria. **E2e:** la API completa contra un PostgreSQL efímero con las migraciones aplicadas.
+- **Las e2e usan Testcontainers:** el contenedor de pruebas crea el PostgreSQL efímero a través del **socket de Docker** del equipo (`/var/run/docker.sock`). Ese socket da un control sobre Docker equivalente al de root, por eso solo lo monta el servicio `api-test`: corre bajo demanda, sin puertos, y se borra al terminar. La API nunca lo monta.
+- **Configuración de Testcontainers dentro de un contenedor:**
+  - `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` y `extra_hosts: host-gateway` para llegar a los puertos de los contenedores efímeros. Funciona en Linux y en Docker Desktop.
+  - Corre como root para poder usar el socket sin depender del GID del grupo `docker` de cada equipo.
+  - Con **Docker rootless**, el socket está en otra ruta: hay que montarlo desde `$XDG_RUNTIME_DIR/docker.sock` y definir `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` con esa ruta.
+
 ## Supuestos y decisiones
 
 Donde el enunciado pide una práctica insegura o contraria a REST, se respeta el objetivo y se cambia el cómo. La tabla dice cómo cumplir el original si se exige. El razonamiento completo está en [`ia/planes/`](ia/planes/).

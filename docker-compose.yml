@@ -59,6 +59,22 @@ services:
       retries: 5
       start_period: 20s
 
+  api-test:
+    build:
+      context: ./api
+      target: test
+    image: prueba-upc-api-test
+    profiles: ["test"]
+    init: true
+    environment:
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/data:ro
+      - ./.env:/.env:ro
+
   # Opcional: cliente web para inspeccionar la base de datos.
   # Se levanta con: docker compose --profile tools up -d
   adminer:
