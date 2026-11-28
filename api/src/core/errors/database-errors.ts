@@ -24,7 +24,28 @@ export interface ConstraintError {
 
 export type ConstraintErrorMap = Readonly<Record<string, ConstraintError>>;
 
-export const CONSTRAINT_ERRORS: ConstraintErrorMap = {};
+export const CONSTRAINT_ERRORS: ConstraintErrorMap = {
+  uq_products_upc_code_active: {
+    code: 'UPC_DUPLICADO',
+    errors: [
+      {
+        field: 'upcCode',
+        code: 'UPC_DUPLICADO',
+        message: 'Ya existe un producto vigente con ese código UPC.',
+      },
+    ],
+  },
+  fk_products_subcategory: {
+    code: 'VALIDACION',
+    errors: [
+      {
+        field: 'subcategoryCode',
+        code: 'SUBCATEGORIA_NO_PERTENECE',
+        message: 'La subcategoría no existe o no pertenece a la categoría.',
+      },
+    ],
+  },
+};
 
 function isConstraintSqlState(value: unknown): value is ConstraintSqlState {
   return typeof value === 'string' && CONSTRAINT_SQL_STATES.has(value);

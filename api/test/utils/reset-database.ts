@@ -1,8 +1,17 @@
 import { type DataSource } from 'typeorm';
 
-export async function resetDatabase(dataSource: DataSource): Promise<void> {
+interface ResetOptions {
+  readonly keep?: readonly string[];
+}
+
+export async function resetDatabase(
+  dataSource: DataSource,
+  { keep = [] }: ResetOptions = {},
+): Promise<void> {
   const tables = dataSource.entityMetadatas
-    .map((metadata) => `"${metadata.tableName}"`)
+    .map((metadata) => metadata.tableName)
+    .filter((table) => !keep.includes(table))
+    .map((table) => `"${table}"`)
     .join(', ');
 
   if (tables.length === 0) {

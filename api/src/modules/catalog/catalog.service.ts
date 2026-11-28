@@ -23,4 +23,14 @@ export class CatalogService {
 
     return this.catalog.findSubcategories(categoryCode);
   }
+
+  subcategoryBelongs(
+    categoryCode: string,
+    subcategoryCode: string,
+  ): Promise<boolean> {
+    return this.catalog.subcategoryBelongs(
+      normalizeCatalogCode(categoryCode),
+      normalizeCatalogCode(subcategoryCode),
+    );
+  }
 }

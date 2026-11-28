@@ -31,6 +31,13 @@ export class TypeOrmCatalogRepository extends CatalogRepository {
     return this.categories.existsBy({ code });
   }
 
+  subcategoryBelongs(
+    categoryCode: string,
+    subcategoryCode: string,
+  ): Promise<boolean> {
+    return this.subcategories.existsBy({ categoryCode, code: subcategoryCode });
+  }
+
   findSubcategories(categoryCode: string): Promise<SubcategoryView[]> {
     return this.subcategories.find({
       select: { code: true, categoryCode: true },

@@ -24,6 +24,18 @@ class InMemoryCatalog extends CatalogRepository {
     return Promise.resolve(this.categories.some((item) => item.code === code));
   }
 
+  subcategoryBelongs(
+    categoryCode: string,
+    subcategoryCode: string,
+  ): Promise<boolean> {
+    return Promise.resolve(
+      this.subcategories.some(
+        (item) =>
+          item.categoryCode === categoryCode && item.code === subcategoryCode,
+      ),
+    );
+  }
+
   findSubcategories(categoryCode: string): Promise<SubcategoryView[]> {
     this.requested.push(categoryCode);
     return Promise.resolve(
@@ -60,6 +72,20 @@ describe('CatalogService', () => {
     ]);
     expect(catalog.requested).toEqual(['LAC']);
   });
+
+  it.each([
+    ['LAC', 'LAC-LEC', true],
+    [' lac ', 'lac-lec', true],
+    ['BEB', 'LAC-LEC', false],
+    ['XYZ', 'XYZ-ABC', false],
+  ])(
+    'answers whether %p contains %p → %p',
+    async (category, subcategory, expected) => {
+      await expect(
+        service.subcategoryBelongs(category, subcategory),
+      ).resolves.toBe(expected);
+    },
+  );
 
   it('answers NO_ENCONTRADO for an unknown category', async () => {
     await expect(service.listSubcategories('XYZ')).rejects.toMatchObject({

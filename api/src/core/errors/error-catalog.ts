@@ -30,6 +30,10 @@ export const ERROR_CATALOG = {
     status: HttpStatus.NOT_FOUND,
     message: 'El recurso solicitado no existe.',
   },
+  UPC_DUPLICADO: {
+    status: HttpStatus.CONFLICT,
+    message: 'Ya existe un producto vigente con ese código UPC.',
+  },
   DEMASIADOS_INTENTOS: {
     status: HttpStatus.TOO_MANY_REQUESTS,
     message: 'Demasiados intentos. Espera un momento y vuelve a intentarlo.',

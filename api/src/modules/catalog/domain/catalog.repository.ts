@@ -13,4 +13,9 @@ export abstract class CatalogRepository {
   abstract categoryExists(code: string): Promise<boolean>;
 
   abstract findSubcategories(categoryCode: string): Promise<SubcategoryView[]>;
+
+  abstract subcategoryBelongs(
+    categoryCode: string,
+    subcategoryCode: string,
+  ): Promise<boolean>;
 }
